@@ -44,7 +44,7 @@ source .venv/bin/activate
 # Upgrade pip (if needed)
 python -m pip install --upgrade pip
 
-# Install package (-e for editable mode))
+# Install package (-e for editable mode)
 pip install -e . 
 ```
 ---
@@ -63,7 +63,7 @@ python -m pip install --upgrade pip
 # Install package
 pip install -e .
 ```
-
+---
 ### 2.2. Install CUDA
 
 This project uses CUDA to accelerate generative model training. The following steps are not necessary, but highly recommended if you aim to run larger scale experiments. 
@@ -87,6 +87,7 @@ pip3 install torch torchvision --index-url https://download.pytorch.org/whl/cu12
 ```
 Get your specific version from https://pytorch.org/get-started/locally/. 
 
+---
 
 ## 3. Run Experiments
 
@@ -99,6 +100,7 @@ You can run all experiments (three) shown in the paper.
 | **Experiment 2** | Training of generative models and subsequent evaluation of the correlation between statistical similarity and predictive performance.|
 | **Experiment 3** | Evaluation of synthetic data utility using varying data sizes.|
 
+---
 
 ### 3.2. Configs 
 
@@ -120,6 +122,8 @@ Note: These are the default paths, so you don't need to explictly parse them.
 - configs/paper/exp3_utility_evaluation.py
 
 Note: Using paper configs will result in high computational demand.
+
+---
 
 ### 3.3. Run
 To run the experiments run: 
@@ -149,8 +153,9 @@ with subfolders for each experiment.
 ## 4. Reproducibility Notes
 
 This project uses CUDA to accelerate generative model training.
-**Important** 
 
+### **Important** 
+---
 This inflicts reproducability issues when using different CUDA or torch versions.
 
 **Versions used for the Paper**: 
@@ -162,7 +167,6 @@ This inflicts reproducability issues when using different CUDA or torch versions
 
 ## 5. Paper Results 
 
-All results and figures relevant for the paper are available under: 
-```bash
-results/paper_results/
-```
+Due to GitHub file size constraints, the complete results of the paper configuration run are not included in this repository.
+
+If you are intereseted in accessing all results, trained models and figures, please contact us at `sina.sadeghi@medizin.uni-leipzig.de`.
