@@ -1,0 +1,35 @@
+[project]
+name = "synthetic_data_evaluation"
+version = "1.0.0"
+description = "Source code for the article "Evaluating Synthetic Data Fidelity and Utility for Reliable Machine Learning in Healthcare""
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    {name = "John Gamisch"},
+    {name = "Sina Sadeghi"},
+    {name = "Toralf Kirsten"}
+]
+license = { text = "MIT" }
+
+dependencies = [
+    "pandas>=2.3",
+    "numpy>=1.25",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "plotly>=6.0",
+    "optuna>=4.0",
+    "sdv>=1.27",
+    "deepecho>=0.7",
+    "rdt>=1.18",
+    "torch>=2.8",
+    "torchvision>=0.23",
+    "xgboost>=3.0",
+]
+
+
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["src"]
