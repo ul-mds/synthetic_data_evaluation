@@ -1,0 +1,2 @@
+params,clf
+"{'C': 0.47, 'class_weight': 'balanced', 'max_iter': 1000, 'penalty': 'l2', 'solver': 'liblinear'}",lr

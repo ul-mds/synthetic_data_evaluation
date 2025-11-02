@@ -1,0 +1,4 @@
+gen_model,metric,score,params
+TVAE,pcd,0.9524053856205347,"{'epochs': 300, 'batch_size': 500, 'loss_factor': 2, 'l2scale': 1e-05, 'compress_dims': (128, 128), 'decompress_dims': (128, 128)}"
+TVAE,pcd,0.8682368529278381,"{'epochs': 300, 'batch_size': 600, 'loss_factor': 2, 'l2scale': 1.4236547993389048e-05, 'compress_dims': (128, 128), 'decompress_dims': (256, 256)}"
+TVAE,pcd,0.8962268032601801,"{'epochs': 300, 'batch_size': 600, 'loss_factor': 3, 'l2scale': 1.9255966382926614e-05, 'compress_dims': (256, 256), 'decompress_dims': (256, 256)}"
