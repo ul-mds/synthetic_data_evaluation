@@ -169,4 +169,4 @@ This inflicts reproducability issues when using different CUDA or torch versions
 
 Due to GitHub file size constraints, the complete results of the paper configuration run are not included in this repository.
 
-If you are intereseted in accessing all results, trained models and figures, please contact us at `sina.sadeghi@medizin.uni-leipzig.de`.
+If you are intereseted in accessing all results, trained models and figures, please contact us.
