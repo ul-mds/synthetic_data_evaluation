@@ -32,6 +32,7 @@ class ClassifierOptimizerConfig:
     num_folds: int = 5
     test_size: float = TEST_SIZE
     random_state: int = BASE_SEED
+    n_jobs: int = -1 
     
 
 class ClassifierOptimizer:
@@ -298,7 +299,7 @@ class ClassifierOptimizer:
             param_grid,
             cv=cv,
             scoring="roc_auc", # score on AUC
-            n_jobs=-1,
+            n_jobs=self.cfg.n_jobs,
             verbose=verbose
         )
         # Perform Gridsearch on training samples.

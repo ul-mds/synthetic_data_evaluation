@@ -25,3 +25,7 @@ tvae_param_grid = {
     "batch_size": [128,256],
     
 }
+# Parallelization (small values, not "1" to test parallelization)
+n_jobs_gen = 2
+n_jobs_eval = 2
+n_jobs_cv = 2

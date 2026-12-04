@@ -1,7 +1,7 @@
 [project]
 name = "synthetic_data_evaluation"
-version = "1.0.0"
-description = "Source code for the article "Evaluating Synthetic Data Fidelity and Utility for Reliable Machine Learning in Healthcare""
+version = "1.1.0"
+description = "Source code for the article 'Evaluating Synthetic Data Fidelity and Utility for Reliable Machine Learning in Healthcare'"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
@@ -11,21 +11,29 @@ authors = [
 ]
 license = { text = "MIT" }
 
+# Exact versions used for the paper results 
+# (Used astral uv install (https://docs.astral.sh/uv/) to acquire the correct package numbers from ~date of original run.)
+# (uv --exclude-newer 2025-10-21).
+# requirements-lock.txt contains full environment including all transitive dependencies
 dependencies = [
-    "pandas>=2.3",
-    "numpy>=1.25",
-    "scikit-learn>=1.5",
-    "scipy>=1.13",
-    "matplotlib>=3.8",
-    "seaborn>=0.13",
-    "plotly>=6.0",
-    "optuna>=4.0",
-    "sdv>=1.27",
-    "deepecho>=0.7",
-    "rdt>=1.18",
-    "torch>=2.8",
-    "torchvision>=0.23",
-    "xgboost>=3.0",
+    "pandas==2.3.3",
+    "numpy==2.3.4",
+    "scikit-learn==1.7.2",
+    "scipy==1.16.2",
+    "matplotlib==3.10.7",
+    "seaborn==0.13.2",
+    "plotly==6.3.1",
+    "optuna==4.5.0",
+    "sdv==1.28.0",
+    # SDV ecosystem, pinned explicitly (sdv only sets lower bounds; newer versions break the API)
+    "sdmetrics==0.23.0",
+    "ctgan==0.11.0",
+    "copulas==0.12.3",
+    "deepecho==0.7.0",
+    "rdt==1.18.2",
+    "torch==2.9.0",
+    "torchvision==0.24.0",
+    "xgboost==3.1.0",
 ]
 
 

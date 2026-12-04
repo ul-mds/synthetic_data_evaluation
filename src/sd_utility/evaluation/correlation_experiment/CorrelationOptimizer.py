@@ -52,7 +52,9 @@ class CorrelationOptimizer:
             # for comparibility
             # We always use base seed here. 
             # (Controlled) randomness is done via sd creation. 
-            sd_sampled = sd.sample(n=len(rd_train_imp)) 
+            # BASE_SEED reserved for this sample 
+            # evaluation samples: BASE_SEED + 1 + rep.
+            sd_sampled = sd.sample(n=len(rd_train_imp), random_state=BASE_SEED)
             # loop through all classifiers
             for clf in self.cfg.classifiers:
                 # create logging paths
@@ -60,7 +62,7 @@ class CorrelationOptimizer:
                 logging_csv = params_folder.replace(".csv", f"_{clf}.csv")
                 
                 # initialize ClassifierOptimizerConfig and ClassifierOptimizer 
-                cfg = ClassifierOptimizerConfig(num_folds=self.cfg.num_folds_cv, test_size=self.cfg.test_size, random_state=BASE_SEED)
+                cfg = ClassifierOptimizerConfig(num_folds=self.cfg.num_folds_cv, test_size=self.cfg.test_size, random_state=BASE_SEED, n_jobs=self.cfg.n_jobs_cv)
                 opt = ClassifierOptimizer(df = sd_sampled, cfg=cfg)
                 # imputation_dict = {"imputation": "xy", "nan_threshold": z}
                 imputation_dict = get_best_imputation(base_dir=self.cfg.results_dir)

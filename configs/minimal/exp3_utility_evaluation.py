@@ -34,3 +34,7 @@ tvae_search_space = {
 # Which sd sizes to evaluate, params below mean [1,3] times the size of the RD
 max_sd_size = 3
 sd_steps = 2 
+# Parallelization (small values, not "1" to test parallelization)
+n_jobs_gen = 2
+n_jobs_eval = 2
+n_jobs_cv = 2

@@ -82,9 +82,9 @@ class CorrelationTrainer:
                     self.cfg.results_dir # results_dir
                 ) for i, params in enumerate(combinations) # for each combination, i is counter for logging. 
             ]
-            # NOTE: Set to "1" for the git repo. 
+            # set via cfg.n_jobs_gen (each process seeds itself).
             import multiprocessing as mp
             ctx = mp.get_context("spawn")
-            with ctx.Pool(1, maxtasksperchild=1) as pool:
+            with ctx.Pool(self.cfg.n_jobs_gen, maxtasksperchild=1) as pool:
                 # call multiprocessing. 
                 list(tqdm.tqdm(pool.starmap(train_gen_model_wrapper, args), total=len(args)))

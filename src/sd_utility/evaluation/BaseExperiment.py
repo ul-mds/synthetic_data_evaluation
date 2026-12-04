@@ -1,6 +1,7 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sd_utility.imputation.Imputer import Imputer
+from sd_utility.shared.CONSTANTS import TARGET
 
 
 
@@ -56,7 +57,10 @@ class BaseExperiment:
         Creates train/test partitions and their imputed counterparts,
         from the full df of the class. 
         """
-        self.rd_train, self.rd_test = train_test_split(self.full_data, test_size = self.test_size, random_state=self.seed)
+        self.rd_train, self.rd_test = train_test_split(self.full_data, 
+                                                       test_size = self.test_size, 
+                                                       random_state=self.seed,
+                                                       stratify=self.full_data[TARGET])
         imp = Imputer(self.base_dir)
         self.rd_train_imp, self.rd_test_imp = imp.optimal_imputation(self.rd_train, self.rd_test)
         

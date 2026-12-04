@@ -86,10 +86,11 @@ class CorrelationEvaluater:
         stat_metrics = {}
         # normalize real data to compute statistical similarity metrics between 
         # normalized rd and normaliezd sd 
-        rd_norm, _ = normalize_train_test(df_train = rd_train_imp, df_test = val_data_imp)
-        # Pairwise correlation distance, jenson-shannon divergence, wasserstein distance. 
+        # fit scaler on RD, which is also applied to SD -> both share scale
+        rd_norm, sd_norm = normalize_train_test(df_train = rd_train_imp, df_test = train_data_imp)
+        # Pairwise correlation distance, jenson-shannon divergence, wasserstein distance.
         for stat_metric in self.cfg.statistical_metrics:
-            stat_metrics[stat_metric] = compute_stat_metric(sd=train_data_norm, rd = rd_norm, metric_name = stat_metric)
+            stat_metrics[stat_metric] = compute_stat_metric(sd=sd_norm, rd = rd_norm, metric_name = stat_metric)
         
         return_dict = {
             "csv_path" : sd_path, 
@@ -145,8 +146,8 @@ class CorrelationEvaluater:
             for sd_path in get_all_files(self.cfg.results_dir, split):
                 # multiprocessing call of _eval_sd 
                 # results is a dictionary of results (dict)
-                # NOTE: n_jobs set to 1 for git repo.
-                results = joblib.Parallel(n_jobs=1)(joblib.delayed(self._eval_sd)(
+                # set via cfg.n_jobs_eval (seeds are per rep).
+                results = joblib.Parallel(n_jobs=self.cfg.n_jobs_eval)(joblib.delayed(self._eval_sd)(
                             rd_train_imp,
                             rd_test,
                             sd_path,

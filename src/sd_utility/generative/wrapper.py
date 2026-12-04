@@ -132,7 +132,7 @@ def train_optimal_gen_model_wrapper(training_df : pd.DataFrame,
                                     metric : str, 
                                     split : int, 
                                     params : dict, 
-                                    results_dir : str) -> CTGANSynthesizer | CopulaGANSynthesizer | TVAESynthesizer:
+                                    results_dir : str) -> None:
         """
         This wrapper is used during Utility Evaluation, in 
         ClfPerformanceEvaluater.mp_train_optimal_gen_models().
@@ -164,12 +164,6 @@ def train_optimal_gen_model_wrapper(training_df : pd.DataFrame,
             Base directory of current experimental run. 
             Note: This path must contain a subdirectory/csv containing 
             the optimal imputation procedure.
-        
-
-        Returns
-        -------
-        CTGANSynthesizer | CopulaGANSynthesizer | TVAESynthesizer
-            Fitted synthetizer.
             
         """
         from .SDVModel import SDVModel
@@ -184,5 +178,8 @@ def train_optimal_gen_model_wrapper(training_df : pd.DataFrame,
         # save big csv so we can later sample from it 
         synthesizer.generate_conditional_csv(num_rows=len(training_df)*100, target_distribution_df=training_df,
                                 save_path=os.path.join(results_dir, EVAL_LOOP_BIG_SD.format(gen_model=gen_model, metric=metric, split=split)))
-        return synthesizer
+       
+        # returning contains CUDA tensors which might result in worker process deadlocks. 
+        # model is saved above.
+        return None
         

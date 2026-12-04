@@ -9,7 +9,7 @@ classifier_optimizer_cfg = {
 # "Hpyerparameters for the optimization run
 initial_optimizer_cfg = {
     "num_runs": 2, # how often to optimize each clf (results are averaged)
-    "classifiers": ["lr"], # which classifiers 
+    "classifiers": ["lr", "xgb"], # which classifiers 
     "imputers": ["mean", "median"], # which imputation strategies 
     "nan_thresholds": [0, 1], # maximum numbers allows in a row before remove
     "results_dir": "results/minimal/", # output directory
