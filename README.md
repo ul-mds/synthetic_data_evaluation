@@ -181,8 +181,8 @@ python -m scripts.exp3_utility_evaluation
 
 Results can then be compared. 
 Some columns are not deterministic and ignored by the below scripts:
-    - fit times 
-    - `priv_dcr` in `clf_performance.csv` (not reported in the manuscript)
+- fit times 
+- `priv_dcr` in `clf_performance.csv` (not reported in the manuscript)
 
 Remaining files should print `OK`.
 Diffs are printed using `DIFF`.
@@ -208,9 +208,7 @@ for ref in sorted(glob.glob("results/minimal_reference/**/*.csv", recursive=True
 EOF
 ```
 
-Generative model training is only bitwise reproducible when using the same torch/CUDA versions and GPU. 
-
-Using different hardware might change results marginally. Therefore, the maximum difference is printed when results differ.
+Generative model training is only bitwise reproducible when using the same torch/CUDA versions and GPU. Therefore, the maximum difference is printed when results differ.
 
 ## 4. Reproducibility Notes
 
