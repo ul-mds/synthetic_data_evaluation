@@ -81,4 +81,10 @@ class UtilityExperimentConfig:
     gan_search_space: dict 
     tvae_search_space: dict 
     max_sd_size: int 
-    sd_steps: int 
+    sd_steps: int
+    # parallelization (defaults 1 = sequential behaviour)
+    n_jobs_gen: int = 1     # GPU
+    n_jobs_eval: int = 1    # CPU
+    n_jobs_cv: int = -1     # CPU
+    # for resuming run
+    starting_split: int = 0

@@ -51,7 +51,7 @@ class UtilityExperiment(BaseExperiment):
         torch.multiprocessing.set_start_method("spawn", force=True)
         
         seed = self.cfg.starting_seed
-        for split in range(self.cfg.num_splits):
+        for split in range(self.cfg.starting_split, self.cfg.num_splits):
             self.set_seed(seed=seed + split) # we use split (0,1,2,3..) as seed offset.
             self.set_split(split=split)
 

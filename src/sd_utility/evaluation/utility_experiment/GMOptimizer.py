@@ -78,10 +78,10 @@ class GMOptimizer():
             split )
             for combination in combinations
         ]
-        # NOTE: set to "1" for git repo
+        # set via cfg.n_jobs_gen (each process seeds itself).
         import multiprocessing as mp
         ctx = mp.get_context("spawn")
-        with ctx.Pool(1, maxtasksperchild=1) as pool:
+        with ctx.Pool(self.cfg.n_jobs_gen, maxtasksperchild=1) as pool:
             list(tqdm.tqdm(pool.starmap(optimize_gen_model_wrapper, args), total=len(args)))
     
 

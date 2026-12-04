@@ -188,9 +188,8 @@ class SDVOptimizer:
             Statistical similarity between the training data (rd) of the current synthesizer 
             and synthetic data produced by that synthesizer.
         """
-        rd_norm, _ = normalize_train_test(self.sdv.df)
-        sd = self.sdv.generate_csv(num_rows=len(self.sdv.df)) 
-        sd_norm, _ = normalize_train_test(sd)
+        sd = self.sdv.generate_conditional_csv(num_rows=len(self.sdv.df), target_distribution_df=self.sdv.df)
+        rd_norm, sd_norm = normalize_train_test(df_train=self.sdv.df, df_test=sd)
         return compute_stat_metric(sd_norm, rd_norm, self.stat_metric)
     
     def _objective(self, trial) -> float:
@@ -221,6 +220,10 @@ class SDVOptimizer:
             Average statistical similarity between real training data and 
             synthetic data produced by the generative model.
         """
+        # reset all random seeds
+        # so each trial (training + sd evaluation samples) is reproducible
+        self.sdv.set_seed(self.sdv.seed)
+
         # save original to later set it back after loop has run
         df_original = self.sdv.df.copy()
 

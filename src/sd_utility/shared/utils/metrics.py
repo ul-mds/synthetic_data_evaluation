@@ -86,25 +86,50 @@ def calculate_wasserstein_distance(df_1 : pd.DataFrame, df_2 : pd.DataFrame) -> 
     
     return np.mean(ws_distances)
 
-def calculate_jensenshannon(df_1 : pd.DataFrame ,df_2 : pd.DataFrame) -> float: 
+def calculate_jensenshannon(df_1 : pd.DataFrame ,df_2 : pd.DataFrame, bins : int = 20) -> float:
     """
-    Compute jensen-shannon divergence between two datasets. 
-    Note: It does not matter which of the input params is synthetic/real. 
+    Compute jensen-shannon divergence between two datasets.
+    Note: It does not matter which of the input params is synthetic/real.
 
-    Parameters 
+    For each column: 
+        estimate marginal distributions of both dataframes as histograms with shared bins
+            (equal-width over joint value range)
+        JS divergence (base-2) computed per column
+        -> averaged across column
+
+    Parameters
     ----------
     df_1 : pd.DataFrame
         First dataframe.
 
     df_2 : pd.DataFrame
-        Second dataframe. 
+        Second dataframe.
+
+    bins : int
+        Number of bins per col.
+        Defaults to 20.
 
     Returns
     -------
-    float 
-        Jensen-Shannon Divergence between the two dataframes. 
+    float
+        Mean Jensen-Shannon Divergence between the two dataframes.
     """
-    return np.mean(distance.jensenshannon(df_1,df_2))
+    js_divergences = []
+    for column in df_1.columns:
+
+        values_1 = df_1[column].to_numpy(dtype=float)
+        values_2 = df_2[column].to_numpy(dtype=float)
+
+        # shared bins over the joint range
+        value_range = (min(values_1.min(), values_2.min()), max(values_1.max(), values_2.max()))
+        hist_1, _ = np.histogram(values_1, bins=bins, range=value_range)
+        hist_2, _ = np.histogram(values_2, bins=bins, range=value_range)
+
+        # scipy normalizes histograms to probabilities 
+        # returns the JS distance (sqrt of divergence)
+        js_distance = distance.jensenshannon(hist_1, hist_2, base=2)
+        js_divergences.append(js_distance ** 2)
+    return float(np.mean(js_divergences))
 
 def compute_stat_metric(sd : pd.DataFrame, rd : pd.DataFrame, metric_name : str) -> float:
     """

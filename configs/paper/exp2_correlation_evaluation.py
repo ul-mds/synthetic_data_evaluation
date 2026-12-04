@@ -1,8 +1,8 @@
 # See src/sd_utility/evaluation/CorrelationExperimentConfig.py for documentation
-num_splits = 10
+num_splits = 5
 num_sd_samples = 50
-num_folds_cv = 5  
-starting_seed = 4
+num_folds_cv = 5
+starting_seed = 100  # Exp1 uses 0-9, Exp2 100-104, Exp3 200-224
 sd_pool_multiplicator = 100
 test_size = 0.2
 results_dir = "results/paper/"
@@ -14,22 +14,30 @@ statistical_metrics = ["pcd", "ws", "js"] # which stat metrics to compare
 
 
 # Parameter grids
+# CTGAN and CopulaGAN: 108 combinations.
+# batch_size must be divisible by pac
 gan_param_grid = {
-    "batch_size": [64, 128, 256,512],
     "epochs": [1000],
-    "pac": [2,4,8,16],
-    "discriminator_lr": [1e-3, 2e-3],
-    "generator_lr": [1e-3, 2e-3],
-    "discriminator_steps": [1,2,5],
-    "verbose": [False]
+    "batch_size": [200, 300, 500],
+    "pac": [5, 10],
+    "discriminator_lr": [0.00008, 0.0002, 0.00028],
+    "generator_lr": [0.00008, 0.0002, 0.00028],
+    "discriminator_steps": [1, 5],
+    "verbose": [False],
 }
 
+# TVAE: 192 combinations.
 tvae_param_grid = {
     "epochs": [1000],
-    "batch_size": [64,128, 256, 512],
-    "loss_factor" : [1,3],
-    "l2scale" : [1e-5, 1e-7, 1e-3],
-    "embedding_dim": [64,128,256],
-    "compress_dims": [(128,128), (256,256),(512,512)],
-    "decompress_dims": [(128,128),(256,256),(512,512)] 
+    "batch_size": [200, 300, 400, 500],
+    "loss_factor": [1, 2, 3],
+    "l2scale": [1e-5, 1.2e-5],
+    "embedding_dim": [64, 128],
+    "compress_dims": [(128, 128), (256, 256)],
+    "decompress_dims": [(128, 128), (256, 256)],
 }
+
+# Parallelization
+n_jobs_gen = 3    # GPU
+n_jobs_eval = 6   # CPU
+n_jobs_cv = 8     # CPU

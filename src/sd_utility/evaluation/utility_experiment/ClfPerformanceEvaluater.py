@@ -129,10 +129,10 @@ class ClfPerformanceEvaluater():
             )
             for combination in combinations
         ]
-        # NOTE: set to "1" for git repo
+        # set via cfg.n_jobs_gen (each process seeds itself).
         import multiprocessing as mp
         ctx = mp.get_context("spawn")
-        with ctx.Pool(1, maxtasksperchild=1) as pool:
+        with ctx.Pool(self.cfg.n_jobs_gen, maxtasksperchild=1) as pool:
             list(tqdm.tqdm(pool.starmap(train_optimal_gen_model_wrapper, args), total=len(args)))
     
     # STEP 2 - OPTIMIZE CLF PARAMS.
@@ -165,7 +165,7 @@ class ClfPerformanceEvaluater():
             Statistical similarity metric the generative model was tuned to optimize. 
         """
         # initialize Classifier optimize.
-        clf_cfg = ClassifierOptimizerConfig(num_folds=5, test_size = self.cfg.test_size, random_state=BASE_SEED)
+        clf_cfg = ClassifierOptimizerConfig(num_folds=5, test_size = self.cfg.test_size, random_state=BASE_SEED, n_jobs=self.cfg.n_jobs_cv)
         opt = ClassifierOptimizer(df=train_df, cfg = clf_cfg)
 
         imputation = get_best_imputation(self.cfg.results_dir)
@@ -195,17 +195,15 @@ class ClfPerformanceEvaluater():
         rd_train : int 
             Real [not imputed] training data. 
         """
-        
-        # params can be arbitrary here
-        synthesizer = SDVModel("TVAE", training_df=rd_train_imp)
 
-        # for gen_model/optimization target combination 
+        # for gen_model/optimization target combination
         for gen_model in self.cfg.generative_models:
             for stat_metric in self.cfg.statistical_metrics:
-                # load model (STEP 1 must've been performed before.)
-                # and create csv.
-                synthesizer.load_synthesizer(os.path.join(self.cfg.results_dir,EVAL_LOOP_SYNTHESIZER.format(split=split, gen_model=gen_model, metric=stat_metric)))
-                sd = synthesizer.generate_conditional_csv(num_rows=len(rd_train_imp), target_distribution_df=rd_train_imp) # TODO: reproducability?
+                # draw a reproducible sample from synthetic pool.
+                # BASE_SEED reserved for this sample
+                #  evaluation samples use BASE_SEED + 1 + rep.
+                sd_big = pd.read_csv(os.path.join(self.cfg.results_dir, EVAL_LOOP_BIG_SD.format(gen_model=gen_model, metric=stat_metric, split=split)))
+                sd = sd_big.sample(n=len(rd_train_imp), random_state=BASE_SEED)
                 # optimize clf params.
                 for clf in self.cfg.classifiers: 
                     self._optimize_single_clf_hp(split=split, clf=clf, train_df = sd, gen_model = gen_model, metric=stat_metric)
@@ -225,17 +223,13 @@ class ClfPerformanceEvaluater():
                    sd_size : int, 
                    rd_train_imp : pd.DataFrame) -> pd.DataFrame:
         """
-        Private method to incrementally sample increasing sizes of synthetic data
-        from a large pool synthetic dataset. 
+        Private method to sample synthetic data of given size from large pool synthetic dataset.
 
-        Creates synthetic data of arbitrary size by incrementally sampling
-        subsets from sd_big. The process is reproducible for the same inputs. 
-
-        Example: if `sd_sizes = [1, 3, 5]`, the method constructs:
-            sd(1)
-            sd(1) + sd(2)
-            sd(1) + sd(2) + sd(2)
-            To extend to size 7, only one additional sd(2) segment is added.
+        One seed per repetition (BASE_SEED + 1 + rep). 
+        samples without replacement
+        sizes are nested within a repetition
+        (sd(1) € sd(4), € sd(7), ...),
+        Different repetitions use different seeds, contain no duplicate rows.
 
         Parameters
         ----------
@@ -254,22 +248,11 @@ class ClfPerformanceEvaluater():
         Returns
         -------
         pd.DataFrame
-            Synthetic dataset of size sd_size, incrementally sampled from sd_big. 
+            Synthetic dataset of size sd_size, sampled from sd_big. 
         """
         base_length = len(rd_train_imp)
-        # sample base_length (self.sd_size[0] = 1)
-        sd_sampled = sd_big.sample(n=math.ceil(base_length*self.sd_sizes[0]), random_state=BASE_SEED+rep)
-
-        sample_size = self.sd_sizes[0] 
-        seed_increase = 0
-        # incrementally add step_size big datasets
-        while sample_size < sd_size:
-            seed_increase +=1
-            sd = sd_big.sample(n=math.ceil(base_length*self.cfg.sd_steps), random_state=BASE_SEED+seed_increase+rep)
-            sample_size += self.cfg.sd_steps
-            sd_sampled =pd.concat([sd_sampled,sd])
-        
-        return sd_sampled
+        # +1: BASE_SEED is reserved for classifier hyperparameter sample
+        return sd_big.sample(n=math.ceil(base_length*sd_size), random_state=BASE_SEED + 1 + rep)
     def _evaluate_sd(self, 
                     clf : str, 
                     gen_model: str, 
@@ -330,9 +313,15 @@ class ClfPerformanceEvaluater():
         # we want the test data to be imputed based on the statistics of the according training data.
         # that means if the clf is trained on sd => test data should be imputed with the statistics 
         # of the synthetic data. If on real data => use statistics of real data. 
-        sd_train_imp, rd_test_imp = imp.optimal_imputation(df_train = sd, df_test = rd_test)
-        sd_train_norm, rd_test_norm_from_sd = normalize_train_test(df_train=sd_train_imp, df_test=rd_test_imp)
-        rd_train_norm, _ = normalize_train_test(df_train=rd_train_imp, df_test=rd_test_imp)
+
+        # rd_test_imp_sd = RD test imputed with imputer fitted on sd (used for classifier).
+        # rd_test_imp (parameter) = RD test imputed with the imputer fitted on rd_train (used for fidelity).
+        sd_train_imp, rd_test_imp_sd = imp.optimal_imputation(df_train = sd, df_test = rd_test)
+        # classifier: scaler fitted on sd (perspective of analyst receiving SD. only sd available)
+        sd_train_norm, rd_test_norm_from_sd = normalize_train_test(df_train=sd_train_imp, df_test=rd_test_imp_sd)
+        # fidelity metrics: single scaler fitted on rd_train and applied to sd and rd_test (SD generating applicant perspective)
+        rd_train_norm, sd_train_norm_rd = normalize_train_test(df_train=rd_train_imp, df_test=sd_train_imp)
+        _, rd_test_norm_rd = normalize_train_test(df_train=rd_train_imp, df_test=rd_test_imp)
         
         # initialize Classifier with optimized parameters (prior STEPS need to be ran before.)
         classifier = Classifier(base_dir = self.cfg.results_dir,
@@ -343,10 +332,10 @@ class ClfPerformanceEvaluater():
         metrics = classifier.train_test_clf(train_df = sd_train_norm, test_df=rd_test_norm_from_sd)
         
         # STATISTICAL SIMILARITY
-        pcd_train = calculate_pairwise_correlation_difference(rd_train_norm, sd_train_norm) 
-        pcd_test = calculate_pairwise_correlation_difference(rd_test_norm_from_sd, sd_train_norm)
-        ws_train = calculate_wasserstein_distance(rd_train_norm, sd_train_norm)
-        ws_test = calculate_wasserstein_distance(rd_test_norm_from_sd, sd_train_norm)
+        pcd_train = calculate_pairwise_correlation_difference(rd_train_norm, sd_train_norm_rd)
+        pcd_test = calculate_pairwise_correlation_difference(rd_test_norm_rd, sd_train_norm_rd)
+        ws_train = calculate_wasserstein_distance(rd_train_norm, sd_train_norm_rd)
+        ws_test = calculate_wasserstein_distance(rd_test_norm_rd, sd_train_norm_rd)
         
         # ADDITIONAL EVALUATION METRICS (SDMetrics)
         sdv_data_quality = compute_sdv_data_quality(rd=rd_train_imp, sd=sd_train_imp)
@@ -358,7 +347,7 @@ class ClfPerformanceEvaluater():
         ks_complement = compute_kscomplement(sd_train_imp,rd_train_imp)
         outlier_cov = compute_outlier_coverage(sd_train_imp, rd_train_imp)
         priv_dcr = compute_priv_dcr(sd_train_imp, rd_train_imp)
-        priv_dcr_overfit = compute_priv_dcr_overfitting(sd_train_imp, rd_train_imp,rd_test_imp)
+        priv_dcr_overfit = compute_priv_dcr_overfitting(sd_train_imp, rd_train_imp,rd_test_imp_sd)
         priv_disclosure = compute_priv_disclosure(sd_train_imp, rd_train_imp)
         
         return_dict = {
@@ -515,8 +504,8 @@ class ClfPerformanceEvaluater():
                 for metric in self.cfg.statistical_metrics: 
                     for sd_size in self.sd_sizes: 
                         # evaluate sd.
-                        # NOTE: set to 1 for git repo
-                        results = joblib.Parallel(1)(joblib.delayed(self._evaluate_sd)(
+                        # set via cfg.n_jobs_eval
+                        results = joblib.Parallel(n_jobs=self.cfg.n_jobs_eval)(joblib.delayed(self._evaluate_sd)(
                             clf,
                             gen_model, 
                             metric, 

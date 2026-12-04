@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from sklearn.experimental import enable_iterative_imputer 
 from sklearn.impute import IterativeImputer, SimpleImputer
-from sd_utility.shared.CONSTANTS import COLUMNS_TO_IMPUTE, IMPUTATION_NAMES
+from sd_utility.shared.CONSTANTS import COLUMNS_TO_IMPUTE, IMPUTATION_NAMES, TARGET
 from sd_utility.shared.utils.getter import get_best_imputation
 
 
@@ -180,11 +180,16 @@ class Imputer():
             Imputed using the statistics learned on df_train.
         """
         mice_imputer = IterativeImputer(min_value=1, max_iter=150)
-        # fit on train data
-        mice_imputer.fit(train_df)
-        # transform both using statistics of train data 
-        train_df_imputed = pd.DataFrame(mice_imputer.transform(train_df), columns=train_df.columns)
-        test_df_imputed = pd.DataFrame(mice_imputer.transform(test_df), columns=test_df.columns)
+        # NO OUTCOME
+        features = [c for c in train_df.columns if c != TARGET]
+        # fit on train data (features only)
+        mice_imputer.fit(train_df[features])
+        # transform using statistics of train data, 
+        # outcome passed unchanged
+        train_df_imputed = train_df.reset_index(drop=True).copy()
+        test_df_imputed = test_df.reset_index(drop=True).copy()
+        train_df_imputed[features] = mice_imputer.transform(train_df[features])
+        test_df_imputed[features] = mice_imputer.transform(test_df[features])
         # postprocess
         train_df_imputed = self._postprocess_dataframe(train_df_imputed)
         test_df_imputed = self._postprocess_dataframe(test_df_imputed)

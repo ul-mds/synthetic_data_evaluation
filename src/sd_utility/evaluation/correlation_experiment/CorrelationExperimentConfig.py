@@ -62,4 +62,8 @@ class CorrelationExperimentConfig:
     classifiers: List[str]
     statistical_metrics: List[str]
     test_size: float
-    results_dir: str 
+    results_dir: str
+    # parallelization (1 = sequential behaviour)
+    n_jobs_gen: int = 1     # GPU
+    n_jobs_eval: int = 1    # CPU
+    n_jobs_cv: int = -1     # CPU
