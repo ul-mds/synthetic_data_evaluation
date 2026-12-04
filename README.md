@@ -47,6 +47,16 @@ python -m pip install --upgrade pip
 # Install package (-e for editable mode)
 pip install -e . 
 ```
+The direct dependencies are pinned in `pyproject.toml` and can be installed as described above. 
+The full environment of the paper run, including all transitive dependencies is listed in `requirements-lock.txt`:
+
+```bash
+pip install -r requirements-lock.txt
+pip install -e . --no-deps
+```
+
+Note that the latter was created on Linux (Ubuntu 24.04.3 LTS, Python 3.12, torch 2.9.0 with CUDA 12.8) and contains Linux based CUDA packages (`nvidia-*` and `triton`). Other OS platforms cannot install these and should refer to `pip install -e .`, followed by manual installation of PyTorch, as described in 2.2.
+
 ---
 ### 2.1. Option B: Conda (alternative)
 
@@ -150,6 +160,56 @@ results/{minimal, paper}/
 ```
 with subfolders for each experiment. 
 
+**Statistical analysis** (after Experiments 2 and 3). Output is saved under `results/paper/stats/`:
+```bash
+# Confidence intervals for AUROC and fidelity, variance components, association experiment
+python -m scripts.statistical_analysis --results_dir results/paper/
+# Outcome prevalence of real and synthetic data per partition
+python -m scripts.outcome_prevalence --results_dir results/paper/
+```
+
+### 3.4. Check reproducibility (minimal example)
+The reference output to assert reproducibility can be found under `results/minimal/`.
+The logger appends to existing files. Move the results and run the experiments:
+
+```bash
+mv results/minimal results/minimal_reference
+python -m scripts.exp1_initial_optimization
+python -m scripts.exp2_correlation_evaluation
+python -m scripts.exp3_utility_evaluation
+```
+
+Results can then be compared. 
+Some columns are not deterministic and ignored by the below scripts:
+- fit times 
+- `priv_dcr` in `clf_performance.csv` (not reported in the manuscript)
+
+Remaining files should print `OK`.
+Diffs are printed using `DIFF`.
+
+Paste the following script into your terminal: 
+```bash
+python - <<'EOF'
+import glob
+import pandas as pd
+
+# Not deterministic:
+ignore = ["mean_fit_time", "std_fit_time", "mean_score_time", "std_score_time", "priv_dcr"]
+
+for ref in sorted(glob.glob("results/minimal_reference/**/*.csv", recursive=True)):
+    new = ref.replace("minimal_reference", "minimal")
+    a = pd.read_csv(ref).drop(columns=ignore, errors="ignore")
+    b = pd.read_csv(new).drop(columns=ignore, errors="ignore")
+    if a.equals(b):
+        print("OK  ", new)
+    else:
+        max_diff = (a.select_dtypes("number") - b.select_dtypes("number")).abs().max().max()
+        print(f"DIFF {new} (max abs diff: {max_diff:.2e})")
+EOF
+```
+
+Generative model training is only bitwise reproducible when using the same torch/CUDA versions and GPU. Therefore, the maximum difference is printed when results differ.
+
 ## 4. Reproducibility Notes
 
 This project uses CUDA to accelerate generative model training.
@@ -161,9 +221,8 @@ This inflicts reproducability issues when using different CUDA or torch versions
 **Versions used for the Paper**: 
 
 - CUDA: 12.8
-- torch: 2.7.1
-- (torchvision): 0.22.1
-- (torchaudio): 2.7.1
+- torch: 2.9.0 (+cu128)
+- (torchvision): 0.24.0
 
 ## 5. Paper Results 
 
